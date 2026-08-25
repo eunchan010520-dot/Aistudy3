@@ -1,0 +1,3212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2D RRAM Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0B0F1A;
+  --bg-panel:#111828;
+  --bg-panel-2:#0E1421;
+  --bg-side:#0D1320;
+  --line:#232C42;
+  --line-soft:#1A2138;
+  --text:#E7EAF2;
+  --text-dim:#8993AC;
+  --text-faint:#5C6580;
+  --teal:#5FD1CE;
+  --teal-dim:rgba(95,209,206,0.14);
+  --amber:#EAA84A;
+  --amber-dim:rgba(234,168,74,0.14);
+  --rose:#D9827B;
+  --radius:14px;
+  --maxw:1240px;
+  --navh:58px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'IBM Plex Sans','IBM Plex Sans KR',sans-serif;
+  line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{ font-family:'Space Grotesk','IBM Plex Sans KR',sans-serif; letter-spacing:-0.01em; }
+.mono{ font-family:'IBM Plex Mono',monospace; }
+a{ color:inherit; }
+button{ font-family:inherit; }
+::selection{ background:var(--teal); color:#06110F; }
+.dotgrid{ background-image: radial-gradient(var(--line-soft) 1px, transparent 1px); background-size: 22px 22px; }
+
+/* ---------- top nav ---------- */
+.nav{
+  position:sticky; top:0; z-index:60; height:var(--navh);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 26px; background:rgba(11,15,26,0.86); backdrop-filter: blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.nav .brand{ display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px; cursor:pointer; }
+.nav .brand .chip{ width:9px;height:9px;border-radius:2px;background:var(--teal); box-shadow:0 0 10px var(--teal); }
+.nav ul{ list-style:none; display:flex; gap:6px; margin:0; padding:0; }
+.nav a.navlink{
+  font-size:13px; color:var(--text-dim); text-decoration:none; font-family:'IBM Plex Mono',monospace;
+  letter-spacing:0.02em; padding:8px 13px; border-radius:8px; transition:all .15s ease;
+}
+.nav a.navlink:hover{ color:var(--text); background:var(--line-soft); }
+.nav a.navlink.active{ color:var(--teal); background:var(--teal-dim); }
+.nav .mypage-btn{ display:flex; align-items:center; gap:6px; }
+.fav-count{
+  font-family:'IBM Plex Mono',monospace; font-size:10.5px; background:var(--amber); color:#1a1305;
+  border-radius:8px; padding:1px 6px; min-width:16px; text-align:center;
+}
+
+/* ---------- views ---------- */
+.view{ display:none; }
+.view.active{ display:block; }
+
+/* ================= HOME ================= */
+.home-hero{
+  max-width:840px; margin:0 auto; padding:96px 24px 30px; text-align:center;
+}
+.home-hero .eyebrow{
+  font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--teal);
+  text-transform:uppercase; letter-spacing:0.14em; display:block; margin-bottom:18px;
+}
+.home-hero h1{ font-size:42px; font-weight:600; margin:0 0 14px; line-height:1.18; }
+.home-hero h1 em{ font-style:normal; color:var(--teal); }
+.home-hero p{ color:var(--text-dim); font-size:15.5px; margin:0 0 38px; }
+
+.home-search{
+  position:relative; max-width:640px; margin:0 auto 14px;
+}
+.home-search input{
+  width:100%; padding:18px 54px 18px 22px; border-radius:30px;
+  background:var(--bg-panel); border:1px solid var(--line); color:var(--text);
+  font-size:16px; font-family:'IBM Plex Sans','IBM Plex Sans KR';
+}
+.home-search input:focus{ outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-dim); }
+.home-search button{
+  position:absolute; right:6px; top:6px; bottom:6px; aspect-ratio:1;
+  border:none; background:var(--teal); border-radius:50%; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; color:#06110F;
+}
+.home-hint{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-faint); margin-bottom:56px; }
+.home-hint button{ background:none; border:none; color:var(--teal); cursor:pointer; font-family:inherit; font-size:12px; text-decoration:underline; padding:0; }
+
+.home-stats{
+  max-width:var(--maxw); margin:0 auto 60px; padding:0 24px;
+  display:grid; grid-template-columns:repeat(4,1fr); gap:14px;
+}
+.hstat{ background:var(--bg-panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+.hstat .num{ font-family:'IBM Plex Mono',monospace; font-size:24px; color:var(--teal); font-weight:600; }
+.hstat .lbl{ font-size:12px; color:var(--text-faint); margin-top:4px; }
+
+.home-cards{
+  max-width:var(--maxw); margin:0 auto; padding:0 24px 90px;
+  display:grid; grid-template-columns:repeat(3,1fr); gap:18px;
+}
+.hcard{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:16px; padding:26px 24px;
+  cursor:pointer; transition:border-color .15s ease, transform .15s ease; position:relative; overflow:hidden;
+}
+.hcard:hover{ border-color:var(--teal); transform:translateY(-3px); }
+.hcard .hc-idx{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-faint); }
+.hcard h3{ font-size:18px; margin:10px 0 8px; }
+.hcard p{ font-size:13px; color:var(--text-dim); margin:0; }
+.hcard .hc-arrow{ position:absolute; right:20px; bottom:20px; color:var(--teal); font-family:'IBM Plex Mono',monospace; }
+
+/* signature mini crossbar accent on home */
+.home-xbar{ display:flex; justify-content:center; margin-bottom:26px; }
+.home-xbar svg{ width:120px; height:40px; }
+.home-xbar .fl{ stroke:var(--amber); stroke-width:2.2; fill:none; stroke-dasharray:120; stroke-dashoffset:120; animation:draw 2s ease-out forwards; filter:drop-shadow(0 0 6px rgba(234,168,74,.6)); }
+@keyframes draw{ to{stroke-dashoffset:0;} }
+.home-xbar .ln{ stroke:var(--line); stroke-width:1.2; }
+.home-xbar .nd{ fill:var(--bg-panel-2); stroke:var(--line); }
+@media (prefers-reduced-motion: reduce){ .home-xbar .fl{ animation:none; stroke-dashoffset:0; } }
+
+/* ================= TRENDS ================= */
+section.block{ max-width:var(--maxw); margin:0 auto; padding:56px 26px; }
+.block-head{ display:flex; align-items:baseline; justify-content:space-between; gap:24px; margin-bottom:8px; flex-wrap:wrap; }
+.block-head h2{ font-size:24px; font-weight:600; margin:0; }
+.block-head .idx{ font-family:'IBM Plex Mono',monospace; color:var(--text-faint); font-size:13px; }
+.block-desc{ color:var(--text-dim); font-size:14.5px; max-width:660px; margin:6px 0 26px; }
+.panel{ background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius); padding:22px 20px 12px; }
+.chart-box{ position:relative; height:340px; }
+.legend-note{ margin-top:10px; font-size:12px; color:var(--text-faint); font-family:'IBM Plex Mono',monospace; }
+.divider-row{ display:flex; align-items:center; gap:10px; margin:0 0 6px; color:var(--text-faint); }
+.trends-intro{ max-width:var(--maxw); margin:40px auto 0; padding:0 26px; }
+.trends-intro h1{ font-size:28px; margin-bottom:6px; }
+.trends-intro p{ color:var(--text-dim); font-size:14.5px; max-width:680px; }
+
+/* ================= PAPERS (with sidebar) ================= */
+.papers-shell{
+  max-width:1400px; margin:0 auto; padding:30px 26px 90px;
+  display:grid; grid-template-columns:230px 1fr; gap:26px; align-items:start;
+}
+.sidebar{
+  background:var(--bg-side); border:1px solid var(--line); border-radius:14px; padding:20px 18px;
+  position:sticky; top:calc(var(--navh) + 18px);
+}
+.sidebar h4{
+  font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--text-faint);
+  text-transform:uppercase; letter-spacing:0.08em; margin:0 0 12px;
+}
+.sidebar .side-block{ margin-bottom:26px; }
+.side-check{
+  display:flex; align-items:center; gap:9px; padding:6px 0; font-size:13px; color:var(--text-dim); cursor:pointer;
+}
+.side-check input{ accent-color:var(--teal); width:14px; height:14px; }
+.side-check .n{ margin-left:8px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-faint); }
+.side-check:hover{ color:var(--text); }
+.side-check .lbl-text{ flex:1; }
+.side-check .only-btn{
+  font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text-faint);
+  background:none; border:1px solid var(--line); border-radius:6px; padding:2px 6px; cursor:pointer; opacity:0.55;
+  transition:opacity .12s ease, color .12s ease, border-color .12s ease;
+}
+.side-check:hover .only-btn{ opacity:1; }
+.side-check .only-btn:hover{ color:var(--teal); border-color:var(--teal); }
+.side-reset{
+  font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--text-faint); background:none; border:none;
+  cursor:pointer; text-decoration:underline; padding:0;
+}
+.side-reset:hover{ color:var(--teal); }
+
+.papers-main{ min-width:0; }
+.papers-top{ display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+.search-input{
+  flex:1; min-width:220px; background:var(--bg-panel); border:1px solid var(--line); border-radius:9px;
+  padding:11px 14px; color:var(--text); font-family:'IBM Plex Sans','IBM Plex Sans KR'; font-size:14px;
+}
+.search-input:focus{ outline:none; border-color:var(--teal); }
+.sort-select{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:9px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; font-size:12.5px; padding:10px 12px; cursor:pointer;
+}
+.result-count{ font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--text-faint); margin-bottom:16px; }
+
+.paper-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:16px; }
+.paper-card{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:12px; padding:16px 17px 14px;
+  display:flex; flex-direction:column; gap:9px; transition:border-color .15s ease, transform .15s ease; position:relative;
+}
+.paper-card:hover{ border-color:var(--teal); transform:translateY(-2px); }
+.pcard-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.paper-card .pyear{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--amber); }
+.fav-btn{
+  background:none; border:1px solid var(--line); border-radius:8px; width:30px; height:30px; flex:none;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-faint); font-size:15px;
+  transition:all .15s ease;
+}
+.fav-btn:hover{ border-color:var(--amber); color:var(--amber); }
+.fav-btn.active{ background:var(--amber-dim); border-color:var(--amber); color:var(--amber); }
+.paper-card .ptitle{ font-size:14.5px; font-weight:600; line-height:1.35; }
+.paper-card .pmeta{ font-size:12px; color:var(--text-faint); }
+.paper-card .psource{
+  color:var(--text-dim); cursor:pointer; border-bottom:1px dotted transparent; transition:color .12s ease, border-color .12s ease;
+}
+.paper-card .psource:hover{ color:var(--teal); border-color:var(--teal); }
+.paper-card .pabs{
+  font-size:12px; color:var(--text-faint); font-style:italic; border-left:2px solid var(--line); padding-left:8px;
+}
+.chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.tag{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:3px 8px; border-radius:5px; border:1px solid var(--line-soft); }
+.tag.mat{ color:var(--teal); background:var(--teal-dim); border-color:transparent; }
+.tag.mech{ color:var(--amber); background:var(--amber-dim); border-color:transparent; }
+.tag.kw{ color:var(--text-dim); }
+.pfoot{ display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:6px; }
+.pfoot a{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--text-dim); text-decoration:none; border-bottom:1px dotted var(--text-faint); }
+.pfoot a:hover{ color:var(--teal); border-color:var(--teal); }
+.cited{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-faint); }
+.loadmore{ display:block; margin:26px auto 0; padding:11px 26px; background:transparent; border:1px solid var(--line);
+  color:var(--text-dim); border-radius:24px; font-family:'IBM Plex Mono',monospace; font-size:13px; cursor:pointer; }
+.loadmore:hover{ border-color:var(--teal); color:var(--teal); }
+.loadmore[hidden]{ display:none; }
+.empty-state{ text-align:center; padding:60px 20px; color:var(--text-faint); font-family:'IBM Plex Mono',monospace; font-size:13px; }
+
+/* ================= MY PAGE ================= */
+.mypage-shell{ max-width:var(--maxw); margin:0 auto; padding:56px 26px 90px; }
+.mypage-head{ display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+.mypage-head h2{ font-size:26px; margin:0; }
+.mypage-sub{ color:var(--text-dim); font-size:14.5px; margin:6px 0 30px; }
+.mypage-empty{
+  text-align:center; padding:90px 20px; border:1px dashed var(--line); border-radius:14px; color:var(--text-faint);
+}
+.mypage-empty button{
+  margin-top:16px; padding:10px 22px; background:var(--teal-dim); border:1px solid var(--teal); color:var(--teal);
+  border-radius:22px; font-family:'IBM Plex Mono',monospace; font-size:13px; cursor:pointer;
+}
+.mypage-stats{ display:flex; gap:12px; margin-bottom:26px; flex-wrap:wrap; }
+.mp-chip{
+  font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-dim); border:1px solid var(--line);
+  border-radius:20px; padding:6px 14px;
+}
+.mp-chip b{ color:var(--teal); }
+
+footer{ border-top:1px solid var(--line); padding:34px 26px 60px; margin-top:10px; }
+footer .fwrap{ max-width:var(--maxw); margin:0 auto; display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+footer p{ color:var(--text-faint); font-size:12.5px; max-width:560px; margin:0; }
+footer .fmono{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-faint); }
+
+@media (max-width:900px){
+  .papers-shell{ grid-template-columns:1fr; }
+  .sidebar{ position:static; }
+  .home-stats, .home-cards{ grid-template-columns:1fr 1fr; }
+  .nav ul{ display:none; }
+  .home-hero h1{ font-size:30px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand" data-go="home"><span class="chip"></span> 2D RRAM ATLAS</div>
+  <ul>
+    <li><a class="navlink" data-go="home" href="#/home">홈</a></li>
+    <li><a class="navlink" data-go="papers" href="#/papers">논문 탐색</a></li>
+    <li><a class="navlink" data-go="trends" href="#/trends">연구 동향</a></li>
+  </ul>
+  <div class="mypage-btn">
+    <a class="navlink" data-go="mypage" href="#/mypage">마이페이지 <span class="fav-count" id="navFavCount">0</span></a>
+  </div>
+</nav>
+
+<!-- ===================== HOME ===================== -->
+<div class="view" id="view-home">
+  <div class="home-hero">
+    <span class="eyebrow">Scopus DB · 2019–2026 · 89 PAPERS</span>
+    <div class="home-xbar">
+      <svg viewBox="0 0 120 40">
+        <line class="ln" x1="10" y1="10" x2="110" y2="10"/><line class="ln" x1="10" y1="30" x2="110" y2="30"/>
+        <line class="ln" x1="30" y1="4" x2="30" y2="36"/><line class="ln" x1="60" y1="4" x2="60" y2="36"/><line class="ln" x1="90" y1="4" x2="90" y2="36"/>
+        <circle class="nd" cx="30" cy="10" r="3"/><circle class="nd" cx="60" cy="10" r="3"/><circle class="nd" cx="90" cy="10" r="3"/>
+        <circle class="nd" cx="30" cy="30" r="3"/><circle class="nd" cx="60" cy="30" r="3"/><circle class="nd" cx="90" cy="30" r="3"/>
+        <path class="fl" d="M 30 10 L 30 30 L 60 30 L 60 10 L 90 10"/>
+      </svg>
+    </div>
+    <h1>2D 소재 기반 RRAM,<br>연구는 <em>어디로 흐르는가</em></h1>
+    <p>소재 · 스위칭 메커니즘 · 성능 지표까지, 89편의 논문으로 그린 2D RRAM 연구 지도</p>
+    <div class="home-search">
+      <input type="text" id="homeSearch" placeholder="논문 제목, 저자, 키워드로 검색…">
+      <button id="homeSearchBtn" aria-label="검색">→</button>
+    </div>
+    <div class="home-hint">Enter를 누르면 논문 탐색 페이지로 이동합니다 · <button id="browseAllBtn">전체 목록 바로 보기</button></div>
+  </div>
+
+  <div class="home-stats" id="homeStats"></div>
+
+  <div class="home-cards">
+    <div class="hcard" data-go="papers">
+      <div class="hc-idx mono">01</div>
+      <h3>논문 탐색</h3>
+      <p>저널·소재·메커니즘으로 필터링하고, 인용수·최신순으로 정렬해서 살펴보세요.</p>
+      <div class="hc-arrow">→</div>
+    </div>
+    <div class="hcard" data-go="trends">
+      <div class="hc-idx mono">02</div>
+      <h3>연구 동향</h3>
+      <p>연도별 발행량, 소재·메커니즘·성능 지표별 트렌드를 그래프로 확인하세요.</p>
+      <div class="hc-arrow">→</div>
+    </div>
+    <div class="hcard" data-go="mypage">
+      <div class="hc-idx mono">03</div>
+      <h3>마이페이지</h3>
+      <p>★로 체크한 관심 논문만 모아서 다시 볼 수 있는 나만의 리스트입니다.</p>
+      <div class="hc-arrow">→</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TRENDS ===================== -->
+<div class="view" id="view-trends">
+  <div class="trends-intro">
+    <h1>연구 동향</h1>
+    <p>Scopus에서 수집한 89편의 논문 제목·메타데이터를 키워드 규칙으로 분류해, 연도별 발행량과 소재·메커니즘·성능 지표별 흐름을 정리했습니다.</p>
+  </div>
+
+  <section class="block" id="trend">
+    <div class="block-head"><h2>연도별 2D RRAM 연구 발행 건수</h2><span class="idx mono">01 / TREND</span></div>
+    <p class="block-desc">2019년 이후 발행량은 대체로 우상향하며, 2025년 19편으로 정점을 찍었습니다. 2026년은 자료 수집 시점 기준 연중 집계입니다.</p>
+    <div class="panel dotgrid"><div class="chart-box"><canvas id="chartTrend"></canvas></div>
+    <div class="legend-note">※ Scopus 검색식 기준 집계 · Document Type: Article + Review</div></div>
+  </section>
+
+  <section class="block" id="materials">
+    <div class="block-head"><h2>주요 소재(Material) 연구 동향</h2><span class="idx mono">02 / MATERIALS</span></div>
+    <p class="block-desc">제목에 등장한 소재 키워드 기준 분류입니다. MoS₂/TMD 계열과 vdW 헤테로구조가 최근 3년간 뚜렷한 증가세를 보입니다.</p>
+    <div class="panel dotgrid"><div class="chart-box"><canvas id="chartMaterials"></canvas></div></div>
+  </section>
+
+  <section class="block" id="mechanism">
+    <div class="block-head"><h2>스위칭 메커니즘별 분류</h2><span class="idx mono">03 / MECHANISM</span></div>
+    <p class="block-desc">필라멘트/공공(Vacancy) 기반이 가장 흔하지만, 이온 이동·확산 및 강유전성 기반 메커니즘의 비중도 커지고 있습니다.</p>
+    <div class="panel dotgrid"><div class="chart-box"><canvas id="chartMechanism"></canvas></div></div>
+  </section>
+
+  <section class="block" id="performance">
+    <div class="block-head"><h2>핵심 성능 지표(Key Performance) 동향</h2><span class="idx mono">04 / PERFORMANCE</span></div>
+    <p class="block-desc">저전력/효율성과 선형성·다단계 상태(Multi-level State) 확보가 최근 논문들의 핵심 화두로 부상하고 있습니다.</p>
+    <div class="panel dotgrid"><div class="chart-box"><canvas id="chartPerformance"></canvas></div></div>
+  </section>
+</div>
+
+<!-- ===================== PAPERS ===================== -->
+<div class="view" id="view-papers">
+  <div class="papers-shell">
+    <aside class="sidebar">
+      <div class="side-block">
+        <h4>논문 출처</h4>
+        <div id="sourceFilterGroup"></div>
+      </div>
+      <div class="side-block">
+        <h4>주요 소재</h4>
+        <div id="matFilterGroup"></div>
+      </div>
+      <div class="side-block">
+        <h4>스위칭 메커니즘</h4>
+        <div id="mechFilterGroup"></div>
+      </div>
+      <button class="side-reset" id="resetFilters">필터 초기화</button>
+    </aside>
+
+    <main class="papers-main">
+      <div class="papers-top">
+        <input class="search-input" id="searchBox" type="text" placeholder="제목, 저자, 저널로 검색…">
+        <select class="sort-select" id="sortSelect">
+          <option value="newest">최신순</option>
+          <option value="oldest">오래된순</option>
+          <option value="cited">인용수 높은순</option>
+        </select>
+      </div>
+      <div class="result-count" id="resultCount"></div>
+      <div class="paper-grid" id="paperGrid"></div>
+      <button class="loadmore" id="loadMoreBtn">더 보기</button>
+    </main>
+  </div>
+</div>
+
+<!-- ===================== MY PAGE ===================== -->
+<div class="view" id="view-mypage">
+  <div class="mypage-shell">
+    <div class="mypage-head"><h2>마이페이지</h2><span class="idx mono">★ FAVORITES</span></div>
+    <p class="mypage-sub">★ 표시로 저장한 관심 논문 목록입니다. 이 브라우저에만 저장되며, 다른 기기에서는 보이지 않습니다.</p>
+    <div class="mypage-stats" id="mypageStats"></div>
+    <div class="paper-grid" id="mypageGrid"></div>
+    <div class="mypage-empty" id="mypageEmpty" hidden>
+      아직 저장한 관심 논문이 없습니다.<br>논문 카드의 ★ 버튼을 눌러 저장해보세요.
+      <br><button data-go="papers">논문 탐색하러 가기</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="fwrap">
+    <p>본 사이트는 Scopus 검색 결과 엑셀(89편)의 제목·메타데이터를 키워드 규칙 기반으로 자동 분류한 것입니다. Abstract 원문이 없어 분류는 제목 수준의 근사치이며, 초록이 추가되면 재분류를 통해 정확도를 높일 수 있습니다.</p>
+    <span class="fmono">GENERATED · 2026-08-25 · v0.2</span>
+  </div>
+</footer>
+
+<script id="paper-data" type="application/json">
+{
+ "years": [
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024,
+  2025,
+  2026
+ ],
+ "year_counts": [
+  4,
+  9,
+  6,
+  7,
+  11,
+  16,
+  19,
+  17
+ ],
+ "materials": {
+  "categories": [
+   "Graphene",
+   "MoS2 / TMDs",
+   "h-BN",
+   "vdW Heterostructure",
+   "Perovskite (Mixed Dim)",
+   "Oxide (HfO2/TaOx/etc.)",
+   "Other / General RRAM"
+  ],
+  "series": {
+   "Graphene": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "MoS2 / TMDs": [
+    1,
+    0,
+    2,
+    1,
+    1,
+    2,
+    3,
+    3
+   ],
+   "h-BN": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    0
+   ],
+   "vdW Heterostructure": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    4
+   ],
+   "Perovskite (Mixed Dim)": [
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2
+   ],
+   "Oxide (HfO2/TaOx/etc.)": [
+    0,
+    2,
+    0,
+    3,
+    2,
+    1,
+    3,
+    1
+   ],
+   "Other / General RRAM": [
+    3,
+    6,
+    3,
+    2,
+    5,
+    12,
+    8,
+    10
+   ]
+  }
+ },
+ "mechanisms": {
+  "categories": [
+   "Filamentary / Vacancy",
+   "Interfacial / Band Tuning",
+   "Atomristor / Monolayer",
+   "Ion Migration / Diffusion",
+   "Ferroelectric (FTJ/FeFET)",
+   "Phase Transition / PCM",
+   "Other / Unclassified"
+  ],
+  "series": {
+   "Filamentary / Vacancy": [
+    0,
+    2,
+    1,
+    0,
+    1,
+    0,
+    3,
+    0
+   ],
+   "Interfacial / Band Tuning": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Atomristor / Monolayer": [
+    0,
+    1,
+    1,
+    0,
+    0,
+    2,
+    1,
+    0
+   ],
+   "Ion Migration / Diffusion": [
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    3,
+    3
+   ],
+   "Ferroelectric (FTJ/FeFET)": [
+    0,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "Phase Transition / PCM": [
+    2,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "Other / Unclassified": [
+    2,
+    4,
+    5,
+    5,
+    6,
+    13,
+    12,
+    14
+   ]
+  }
+ },
+ "performance": {
+  "categories": [
+   "Low Power / Efficiency",
+   "Scalability / Crossbar Array",
+   "Linearity / Multi-level State",
+   "Variability / Uniformity Control",
+   "Endurance & Retention",
+   "General / Not Specified"
+  ],
+  "series": {
+   "Low Power / Efficiency": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    4,
+    2,
+    2
+   ],
+   "Scalability / Crossbar Array": [
+    0,
+    1,
+    0,
+    2,
+    1,
+    2,
+    1,
+    1
+   ],
+   "Linearity / Multi-level State": [
+    1,
+    1,
+    0,
+    1,
+    1,
+    0,
+    5,
+    1
+   ],
+   "Variability / Uniformity Control": [
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    1,
+    0
+   ],
+   "Endurance & Retention": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "General / Not Specified": [
+    3,
+    7,
+    4,
+    5,
+    7,
+    11,
+    11,
+    13
+   ]
+  }
+ },
+ "papers": [
+  {
+   "id": 0,
+   "title": "Resistive Switching Oxides: Mechanism, Performance, and Device-Algorithm Co-Design for Artificial Intelligence",
+   "authors": "Qiao X.; Liu Z.; Sun J. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 3,
+   "doi": "10.1002/adma.202517373",
+   "link": "https://www.scopus.com/pages/publications/105026919702?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 1,
+   "title": "Room-Temperature Skyrmionic Synapse in 2D Ferromagnet Fe3GaTe2 Operating via Collective Spin Texture Transformation",
+   "authors": "Huang J.; Zhu T.; Cai P. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 0,
+   "doi": "10.1002/adma.202520288",
+   "link": "https://www.scopus.com/pages/publications/105039694654?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synapse",
+    "Fe3GaTe2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 2,
+   "title": "Rolling Up Transition Metal Chalcogenides/Oxide Heterostructures Enables Polarity-Tunable and High-Switchable Memristors",
+   "authors": "Wang X.; Chen X.; Qiao R. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 0,
+   "doi": "10.1002/adma.202522853",
+   "link": "https://www.scopus.com/pages/publications/105041902235?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs",
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 3,
+   "title": "Three-Dimensional Garment Architectures for Tactile Embodied Intelligence",
+   "authors": "Huang J.; Gui X.; Dai Z. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 0,
+   "doi": "10.1002/adma.73410",
+   "link": "https://www.scopus.com/pages/publications/105038950671?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 4,
+   "title": "A Zinc Ion Capacitor-Based Fluidic Memristor",
+   "authors": "Tang P.; Qiu Z.; Zhu Y. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 2,
+   "doi": "10.1002/adma.202512592",
+   "link": "https://www.scopus.com/pages/publications/105021375412?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 5,
+   "title": "Optically Controlled Memristor Enabling Synergistic Sensing-Memory-Computing for Neuromorphic Vision Systems",
+   "authors": "Zhao J.; Liu D.; Zhao K. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 14,
+   "doi": "10.1002/adma.202511411",
+   "link": "https://www.scopus.com/pages/publications/105015478218?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 6,
+   "title": "Ultra-Low Electric Field Induced Volatile Resistive Switching in Hole-Doped MgTi2O4",
+   "authors": "Maji P.; Rahaman A.; Dey J.K. et al.",
+   "year": 2026,
+   "source": "Advanced Materials",
+   "cited_by": 0,
+   "doi": "10.1002/adma.202518981",
+   "link": "https://www.scopus.com/pages/publications/105027919849?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "resistive switching",
+    "MgTi2O4"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 7,
+   "title": "MXene-MoS2 engineered heterostructured vertical memristors array: high-performance non-volatile memory with scalable integration",
+   "authors": "Sattar K.; Babichuk I.S.; Khan S.A. et al.",
+   "year": 2026,
+   "source": "npj 2D Materials and Applications",
+   "cited_by": 1,
+   "doi": "10.1038/s41699-026-00673-6",
+   "link": "https://www.scopus.com/pages/publications/105033860226?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs",
+    "vdW Heterostructure",
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Scalability / Crossbar Array"
+   ],
+   "keywords": [
+    "memristor",
+    "non-volatile memory",
+    "MoS2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 8,
+   "title": "MoTe2-based synaptic-bridge memristor for brain-inspired computing: neuromorphic performance evaluation using MLP-CNN frameworks",
+   "authors": "Bhunia R.; Jana R.; Saraswati A. et al.",
+   "year": 2026,
+   "source": "npj 2D Materials and Applications",
+   "cited_by": 1,
+   "doi": "10.1038/s41699-026-00682-5",
+   "link": "https://www.scopus.com/pages/publications/105035822522?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "memristor",
+    "MoTe2",
+    "MLP",
+    "CNN"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 9,
+   "title": "Grain-Size-Controlled Resistive Switching Memories Enabling Domain-Specific Functionality for Real-Time Video Signal Processing",
+   "authors": "Kim D.; Park H.; Truong P.L. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 0,
+   "doi": "10.1002/smll.202514987",
+   "link": "https://www.scopus.com/pages/publications/105039972612?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 10,
+   "title": "Natural Superlattice 2D Materials-based Volatile Memristor Promotes Artificial Nociceptor",
+   "authors": "Xiao Y.; Yang L.; Qu Y. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 1,
+   "doi": "10.1002/smll.202514931",
+   "link": "https://www.scopus.com/pages/publications/105033264991?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor",
+    "2D material",
+    "2D materials"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 11,
+   "title": "CdS-GeSe Heterostructure-Based Bimodal Memristor with Tunable Synaptic Plasticity and Mixed-Signal Switching for Neuromorphic Hardware",
+   "authors": "Kamble G.U.; Kundale S.S.; Jang J.S. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 4,
+   "doi": "10.1002/smll.202507053",
+   "link": "https://www.scopus.com/pages/publications/105024125993?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "memristor",
+    "CdS",
+    "GeSe"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 12,
+   "title": "Transition Between Digital Switching and Analog Synapse in AgOx/SnSe2 Memristor Through Thickness Engineering",
+   "authors": "Zhou T.; Wang X.; Liu X. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 1,
+   "doi": "10.1002/smll.202510703",
+   "link": "https://www.scopus.com/pages/publications/105029131574?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "synapse",
+    "memristor",
+    "AgOx",
+    "SnSe2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 13,
+   "title": "Sustainable All-Inorganic Double Perovskite Memristors Enabling Synaptic Learning and Cognitive Emulation",
+   "authors": "Dash J.; Sathyanarayana S.; Sahad E M. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 0,
+   "doi": "10.1002/smll.202511750",
+   "link": "https://www.scopus.com/pages/publications/105031086386?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Perovskite (Mixed Dim)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 14,
+   "title": "Ion-Doped Nanofluidic Memristors: A Platform for Tunable Synaptic Emulation",
+   "authors": "Liu Z.; Xu G.; Li B. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 0,
+   "doi": "10.1002/smll.202514484",
+   "link": "https://www.scopus.com/pages/publications/105030571927?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 15,
+   "title": "A Bilayer Rare-Earth/High-k Oxide Memristor for Energy-Efficient Neuromorphic Intelligence",
+   "authors": "Ghazanfar H.; Rabeel M.; Kim H. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 0,
+   "doi": "10.1002/smll.73836",
+   "link": "https://www.scopus.com/pages/publications/105039748598?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 16,
+   "title": "Voltage-Programmable Switching in Halide Perovskite Memristors by Asymmetric Contact Engineering",
+   "authors": "Fan Y.; Ni H.; Pan J. et al.",
+   "year": 2026,
+   "source": "Small",
+   "cited_by": 0,
+   "doi": "10.1002/smll.202514960",
+   "link": "https://www.scopus.com/pages/publications/105041985928?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Perovskite (Mixed Dim)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 17,
+   "title": "An Analysis of Components and Enhancement Strategies for Advancing Memristive Neural Networks",
+   "authors": "Park H.; Han J.-K.; Yim S. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 19,
+   "doi": "10.1002/adma.202412549",
+   "link": "https://www.scopus.com/pages/publications/85214679411?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 18,
+   "title": "Brain-Inspired In-Memory Data Pruning and Computing with TaOx Mem-Selectors",
+   "authors": "Li Y.; Lai J.; Wang S. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 9,
+   "doi": "10.1002/adma.202502168",
+   "link": "https://www.scopus.com/pages/publications/105014103037?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "TaOx"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 19,
+   "title": "Printed High-Entropy Prussian Blue Analogs for Advanced Non-Volatile Memristive Devices",
+   "authors": "He Y.; Ting Y.-Y.; Hu H. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 12,
+   "doi": "10.1002/adma.202410060",
+   "link": "https://www.scopus.com/pages/publications/85209782883?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 20,
+   "title": "Atomistic Mechanisms of the Crystallographic Orientation-Dependent Cu1.8S Conductive Channel Formation in Cu2S-Based Memristors",
+   "authors": "Li X.; Yan W.; Wang D. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 6,
+   "doi": "10.1002/adma.202501300",
+   "link": "https://www.scopus.com/pages/publications/105006579120?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor",
+    "Cu2S"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 21,
+   "title": "Modulating Trapping in Low-Dimensional Lead? in Halides for Energy-Efficient Neuromorphic Electronics",
+   "authors": "Chen L.; Saleh S.; Tavormina F. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 10,
+   "doi": "10.1002/adma.202414430",
+   "link": "https://www.scopus.com/pages/publications/105001856090?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Perovskite (Mixed Dim)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 22,
+   "title": "Orientation-Selective Memory Switching in Quasi-1D NbSe3 Neuromorphic Device for Omnibearing Motion Detection",
+   "authors": "Sun R.-Y.; Hou Z.-Y.; Chen Q. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 20,
+   "doi": "10.1002/adma.202409017",
+   "link": "https://www.scopus.com/pages/publications/85209720518?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "NbSe3"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 23,
+   "title": "HZO/HSO Superlattice ReFET Array Integrating Optical Sensing for Neuromorphic Vision Computing",
+   "authors": "Dang B.; Sun K.; Su H. et al.",
+   "year": 2025,
+   "source": "Advanced Materials",
+   "cited_by": 4,
+   "doi": "10.1002/adma.202508889",
+   "link": "https://www.scopus.com/pages/publications/105019232589?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Scalability / Crossbar Array"
+   ],
+   "keywords": [
+    "HZO",
+    "HSO",
+    "ReFET"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 24,
+   "title": "Memristors with analogue switching and high on/off ratios using a van der Waals metallic cathode",
+   "authors": "Li Y.; Xiong Y.; Zhang X. et al.",
+   "year": 2025,
+   "source": "Nature Electronics",
+   "cited_by": 62,
+   "doi": "10.1038/s41928-024-01269-y",
+   "link": "https://www.scopus.com/pages/publications/85207029467?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 25,
+   "title": "First-principles investigation of the resistive switching energetics in monolayer MoS2: insights into metal diffusion and adsorption",
+   "authors": "Fatheema J.; Liang L.; Lee B.H. et al.",
+   "year": 2025,
+   "source": "npj 2D Materials and Applications",
+   "cited_by": 5,
+   "doi": "10.1038/s41699-025-00593-x",
+   "link": "https://www.scopus.com/pages/publications/105013626411?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Atomristor / Monolayer",
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "MoS2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 26,
+   "title": "Influence of humidity on the resistive switching of hexagonal boron nitride-based memristors",
+   "authors": "V철lkel L.; Ahmad R.W.; Bestaeva A. et al.",
+   "year": 2025,
+   "source": "npj 2D Materials and Applications",
+   "cited_by": 8,
+   "doi": "10.1038/s41699-025-00566-0",
+   "link": "https://www.scopus.com/pages/publications/105005024333?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "h-BN"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 27,
+   "title": "Enhanced Computational Study with Experimental Correlation on I?V Characteristics of Tantalum Oxide (TaOx) Memristor Devices in a 1T1R Configuration",
+   "authors": "Sihn S.; Chambers W.L.; Abedin M. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 6,
+   "doi": "10.1002/smll.202310542",
+   "link": "https://www.scopus.com/pages/publications/85188249892?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor",
+    "TaOx"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 28,
+   "title": "A CMOS-Compatible Protonic Memristor Made from H-Graphene/ZrO2/HxWO3 Stacks with Asymmetrical Proton Concentration",
+   "authors": "Liu Y.; He Y.; Xiong F.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 1,
+   "doi": "10.1002/smll.202505396",
+   "link": "https://www.scopus.com/pages/publications/105017046595?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Graphene",
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor",
+    "CMOS",
+    "ZrO2",
+    "HxWO3"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 29,
+   "title": "Self-Contained Analog Switching in AgHfO3-x Memristor with Lattice-Sourced Ag Filament for Reliable Synaptic Behavior and Associative Learning",
+   "authors": "Mukherjee S.; Ganaie M.M.; Chatterjee A. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 9,
+   "doi": "10.1002/smll.202505032",
+   "link": "https://www.scopus.com/pages/publications/105012475209?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy"
+   ],
+   "performance": [
+    "Linearity / Multi-level State",
+    "Variability / Uniformity Control"
+   ],
+   "keywords": [
+    "synaptic",
+    "memristor",
+    "analog switching",
+    "AgHfO3"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 30,
+   "title": "Self-Rectifying MoS2 Memtransistor via Asymmetry Contact Metal Engineering for Neuromorphic Computing",
+   "authors": "Tan T.; Sivan M.; Zhou K. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 6,
+   "doi": "10.1002/smll.202503716",
+   "link": "https://www.scopus.com/pages/publications/105009483711?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memtransistor",
+    "MoS2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 31,
+   "title": "Side-Gated Iontronic Memtransistor: A Fast and Energy-Efficient Neuromorphic Building Block",
+   "authors": "Sahad E M.; Bej S.; Das B.C.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 5,
+   "doi": "10.1002/smll.202408175",
+   "link": "https://www.scopus.com/pages/publications/85214849854?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "iontronic",
+    "memtransistor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 32,
+   "title": "Analog Switching in Hexagonal Boron Nitride Memristors via Multiple Nano-Filaments Confinement",
+   "authors": "Song J.; Moon S.; Byun J. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 5,
+   "doi": "10.1002/smll.202504507",
+   "link": "https://www.scopus.com/pages/publications/105008398561?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "h-BN"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "memristor",
+    "analog switching"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 33,
+   "title": "Memristors Based on Ferroelectric Cu-Deficient Copper Indium Thiophosphate for Multilevel Storage and Neuromorphic Computing",
+   "authors": "Li M.; He Y.; Wang C. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 7,
+   "doi": "10.1002/smll.202412314",
+   "link": "https://www.scopus.com/pages/publications/105008764552?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ferroelectric (FTJ/FeFET)"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memristor",
+    "multilevel",
+    "ferroelectric"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 34,
+   "title": "Miniature OLEDs Driven by Memristive Switching Electrodes for Compact Display Configuration",
+   "authors": "Kim N.; Nirmal K.A.; Lee H.J. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 4,
+   "doi": "10.1002/smll.202506631",
+   "link": "https://www.scopus.com/pages/publications/105015434076?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive",
+    "OLEDs"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 35,
+   "title": "Counterions Drive Memory Functionality in Two-Terminal Viologen-based Molecular Junctions",
+   "authors": "Mahapatra A.; Ghoshal A.; Parashar R.K. et al.",
+   "year": 2025,
+   "source": "Small",
+   "cited_by": 7,
+   "doi": "10.1002/smll.202503767",
+   "link": "https://www.scopus.com/pages/publications/105008532861?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 36,
+   "title": "Scalable Layer-Controlled Oxidation of Bi2O2Se for Self-Rectifying Memristor Arrays With sub-pA Sneak Currents",
+   "authors": "Zhao Y.; Lou Z.; Hu J. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 37,
+   "doi": "10.1002/adma.202406608",
+   "link": "https://www.scopus.com/pages/publications/85203262905?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Scalability / Crossbar Array"
+   ],
+   "keywords": [
+    "memristor",
+    "Bi2O2Se"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 37,
+   "title": "Colossal Magnetoresistive Switching Induced by d0 Ferromagnetism of MgO in a Semiconductor Nanochannel Device with Ferromagnetic Fe/MgO Electrodes",
+   "authors": "Ohya S.; Tsuruoka S.; Kaneda M. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 6,
+   "doi": "10.1002/adma.202307389",
+   "link": "https://www.scopus.com/pages/publications/85187111580?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "MgO"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 38,
+   "title": "Hydrogel-Based Artificial Synapses for Sustainable Neuromorphic Electronics",
+   "authors": "Yan J.; Armstrong J.P.K.; Scarpa F. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 49,
+   "doi": "10.1002/adma.202403937",
+   "link": "https://www.scopus.com/pages/publications/85200129481?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synapse",
+    "artificial synapse"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 39,
+   "title": "CogniFiber: Harnessing Biocompatible and Biodegradable 1D Collagen Nanofibers for Sustainable Nonvolatile Memory and Synaptic Learning Applications",
+   "authors": "Rokade K.A.; Kumbhar D.D.; Patil S.L. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 76,
+   "doi": "10.1002/adma.202312484",
+   "link": "https://www.scopus.com/pages/publications/85188602063?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "nonvolatile memory"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 40,
+   "title": "Self-Rectifying Memristors for Three-Dimensional In-Memory Computing",
+   "authors": "Ren S.-G.; Dong A.-W.; Yang L. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 81,
+   "doi": "10.1002/adma.202307218",
+   "link": "https://www.scopus.com/pages/publications/85178149658?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor",
+    "in-memory computing"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 41,
+   "title": "Resistive Memory Devices at the Thinnest Limit: Progress and Challenges",
+   "authors": "Li X.-D.; Chen N.-K.; Wang B.-Q. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 83,
+   "doi": "10.1002/adma.202307951",
+   "link": "https://www.scopus.com/pages/publications/85182866065?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 42,
+   "title": "Liquid Metal Memory",
+   "authors": "Yuan R.; Cao Y.; Zhu X. et al.",
+   "year": 2024,
+   "source": "Advanced Materials",
+   "cited_by": 35,
+   "doi": "10.1002/adma.202309182",
+   "link": "https://www.scopus.com/pages/publications/85179346652?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 43,
+   "title": "Restricting Conformational Space: A New Blueprint for Electrically Switchable Self-Assembled Monolayers",
+   "authors": "Kirsch P.; Dlugosch J.M.; Kamiyama T. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 5,
+   "doi": "10.1002/smll.202308072",
+   "link": "https://www.scopus.com/pages/publications/85191849137?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Atomristor / Monolayer"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 44,
+   "title": "Reconfigurable Resistive Switching Memory for Telegraph Code Sensing and Recognizing Reservoir Computing Systems",
+   "authors": "Kim D.; Truong P.L.; Lee C.B. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 8,
+   "doi": "10.1002/smll.202402961",
+   "link": "https://www.scopus.com/pages/publications/85196197589?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "reservoir computing"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 45,
+   "title": "Attojoule Hexagonal Boron Nitride-Based Memristor for High-Performance Neuromorphic Computing",
+   "authors": "Kim J.; Song J.; Kwak H. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 19,
+   "doi": "10.1002/smll.202403737",
+   "link": "https://www.scopus.com/pages/publications/85197466307?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "h-BN"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 46,
+   "title": "Site-Specific Emulation of Neuronal Synaptic Behavior in Au Nanoparticle-Decorated Self-Organized TiOx Surface",
+   "authors": "Hasina D.; Saini M.; Kumar M. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 12,
+   "doi": "10.1002/smll.202305605",
+   "link": "https://www.scopus.com/pages/publications/85173526765?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "TiOx"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 47,
+   "title": "A Temperature Sensory Leaky Integrate-and-Fire Artificial Neuron Based on Chitosan/PNIPAM Bilayer Volatile Complementary Resistive Switching Memristor",
+   "authors": "Sun Y.; Liu M.; Li B.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 9,
+   "doi": "10.1002/smll.202404177",
+   "link": "https://www.scopus.com/pages/publications/85200339820?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "memristor",
+    "artificial neuron"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 48,
+   "title": "GeTe/MoTe2 Van der Waals Heterostructures: Enabling Ultralow Voltage Memristors for Nonvolatile Memory and Neuromorphic Computing Applications",
+   "authors": "Khot A.C.; Nirmal K.A.; Dongale T.D. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 31,
+   "doi": "10.1002/smll.202400791",
+   "link": "https://www.scopus.com/pages/publications/85195842849?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs",
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memristor",
+    "nonvolatile memory",
+    "van der Waals heterostructure",
+    "GeTe",
+    "MoTe2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 49,
+   "title": "Reliable Memristor Crossbar Array Based on 2D Layered Nickel Phosphorus Trisulfide for Energy-Efficient Neuromorphic Hardware",
+   "authors": "Weng Z.; Zheng H.; Li L. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 27,
+   "doi": "10.1002/smll.202304518",
+   "link": "https://www.scopus.com/pages/publications/85172139511?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Atomristor / Monolayer"
+   ],
+   "performance": [
+    "Low Power / Efficiency",
+    "Scalability / Crossbar Array",
+    "Variability / Uniformity Control"
+   ],
+   "keywords": [
+    "crossbar array",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 50,
+   "title": "Physics, Structures, and Applications of Fluorite-Structured Ferroelectric Tunnel Junctions",
+   "authors": "Hwang J.; Goh Y.; Jeon S.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 75,
+   "doi": "10.1002/smll.202305271",
+   "link": "https://www.scopus.com/pages/publications/85174421230?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ferroelectric (FTJ/FeFET)"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "ferroelectric",
+    "tunnel junction"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 51,
+   "title": "Low Power Volatile and Nonvolatile Memristive Devices from 1D MoO2-MoS2 Core?-hell Heterostructures for Future Bio-Inspired Computing",
+   "authors": "Yadav R.; Poudyal S.; Rajarapu R. et al.",
+   "year": 2024,
+   "source": "Small",
+   "cited_by": 22,
+   "doi": "10.1002/smll.202309163",
+   "link": "https://www.scopus.com/pages/publications/85180730071?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs",
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "memristive",
+    "MoO2",
+    "MoS2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 52,
+   "title": "Thermal Management in Neuromorphic Materials, Devices, and Networks",
+   "authors": "Torres F.; Basaran A.C.; Schuller I.K.",
+   "year": 2023,
+   "source": "Advanced Materials",
+   "cited_by": 43,
+   "doi": "10.1002/adma.202205098",
+   "link": "https://www.scopus.com/pages/publications/85146265194?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Endurance & Retention"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 53,
+   "title": "ECRAM Materials, Devices, Circuits and Architectures: A Perspective",
+   "authors": "Talin A.A.; Li Y.; Robinson D.A. et al.",
+   "year": 2023,
+   "source": "Advanced Materials",
+   "cited_by": 71,
+   "doi": "10.1002/adma.202204771",
+   "link": "https://www.scopus.com/pages/publications/85141854043?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "ECRAM"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 54,
+   "title": "Power-Efficient Multisensory Reservoir Computing Based on Zr-Doped HfO2 Memcapacitive Synapse Arrays",
+   "authors": "Pei M.; Zhu Y.; Liu S. et al.",
+   "year": 2023,
+   "source": "Advanced Materials",
+   "cited_by": 92,
+   "doi": "10.1002/adma.202305609",
+   "link": "https://www.scopus.com/pages/publications/85168972311?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency",
+    "Scalability / Crossbar Array"
+   ],
+   "keywords": [
+    "synapse",
+    "reservoir computing",
+    "HfO2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 55,
+   "title": "Mechanism and Impact of Bipolar Current Voltage Asymmetry in Computational Phase-Change Memory",
+   "authors": "Sarwat S.G.; Le Gallo M.; Bruce R.L. et al.",
+   "year": 2023,
+   "source": "Advanced Materials",
+   "cited_by": 13,
+   "doi": "10.1002/adma.202201238",
+   "link": "https://www.scopus.com/pages/publications/85132595012?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Phase Transition / PCM"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "phase-change"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 56,
+   "title": "From Ferroelectric Material Optimization to Neuromorphic Devices",
+   "authors": "Mikolajick T.; Park M.H.; Begon-Lours L. et al.",
+   "year": 2023,
+   "source": "Advanced Materials",
+   "cited_by": 187,
+   "doi": "10.1002/adma.202206042",
+   "link": "https://www.scopus.com/pages/publications/85148378295?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ferroelectric (FTJ/FeFET)"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "ferroelectric"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 57,
+   "title": "Electrochemical Ionic Synapses: Progress and Perspectives",
+   "authors": "Huang M.; Schwacke M.; Onen M. et al.",
+   "year": 2023,
+   "source": "Advanced Materials",
+   "cited_by": 76,
+   "doi": "10.1002/adma.202205169",
+   "link": "https://www.scopus.com/pages/publications/85151364620?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synapse"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 58,
+   "title": "Novel Semiconductive Ternary Hybrid Heterostructures for Artificial Optoelectronic Synapses",
+   "authors": "Liu J.-Y.; Zhang X.-H.; Fang H. et al.",
+   "year": 2023,
+   "source": "Small",
+   "cited_by": 9,
+   "doi": "10.1002/smll.202302197",
+   "link": "https://www.scopus.com/pages/publications/85164207972?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synapse",
+    "optoelectronic synapse"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 59,
+   "title": "A Digital?Analog Bimodal Memristor Based on CsPbBr3 for Tactile Sensory Neuromorphic Computing",
+   "authors": "Chen D.; Zhi X.; Xia Y. et al.",
+   "year": 2023,
+   "source": "Small",
+   "cited_by": 58,
+   "doi": "10.1002/smll.202301196",
+   "link": "https://www.scopus.com/pages/publications/85152938443?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Perovskite (Mixed Dim)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memristor",
+    "CsPbBr3"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 60,
+   "title": "A Highly Reliable Molybdenum Disulfide-Based Synaptic Memristor Using a Copper Migration-Controlled Structure",
+   "authors": "Ahn W.; Jeong H.B.; Oh J. et al.",
+   "year": 2023,
+   "source": "Small",
+   "cited_by": 31,
+   "doi": "10.1002/smll.202300223",
+   "link": "https://www.scopus.com/pages/publications/85164327125?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "Variability / Uniformity Control"
+   ],
+   "keywords": [
+    "synaptic",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 61,
+   "title": "Self-Assembled Lanthanum Oxide Nanoflakes by Electrodeposition Technique for Resistive Switching Memory and Artificial Synaptic Devices",
+   "authors": "Patil P.P.; Kundale S.S.; Patil S.V. et al.",
+   "year": 2023,
+   "source": "Small",
+   "cited_by": 28,
+   "doi": "10.1002/smll.202303862",
+   "link": "https://www.scopus.com/pages/publications/85168445171?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "resistive switching"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 62,
+   "title": "Collective Control of Potential-Constrained Oxygen Vacancies in Oxide Heterostructures for Gradual Resistive Switching",
+   "authors": "Jeon J.; Eom K.; Lee M. et al.",
+   "year": 2023,
+   "source": "Small",
+   "cited_by": 10,
+   "doi": "10.1002/smll.202301452",
+   "link": "https://www.scopus.com/pages/publications/85158047878?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "vdW Heterostructure"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 63,
+   "title": "Ultrahigh-Speed In-Memory Electronics Enabled by Proximity-Oxidation-Evolved Metal Oxide Redox Transistors",
+   "authors": "Kumar M.; Kim U.; Lee W. et al.",
+   "year": 2022,
+   "source": "Advanced Materials",
+   "cited_by": 20,
+   "doi": "10.1002/adma.202200122",
+   "link": "https://www.scopus.com/pages/publications/85127446667?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 64,
+   "title": "Quantum Conductance in Memristive Devices: Fundamentals, Developments, and Applications",
+   "authors": "Milano G.; Aono M.; Boarino L. et al.",
+   "year": 2022,
+   "source": "Advanced Materials",
+   "cited_by": 101,
+   "doi": "10.1002/adma.202201248",
+   "link": "https://www.scopus.com/pages/publications/85133170562?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive",
+    "quantum conductance"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 65,
+   "title": "Interface-Modulated Resistive Switching in Mo-Irradiated ReS2 for Neuromorphic Computing",
+   "authors": "Pam M.E.; Li S.; Su T. et al.",
+   "year": 2022,
+   "source": "Advanced Materials",
+   "cited_by": 55,
+   "doi": "10.1002/adma.202202722",
+   "link": "https://www.scopus.com/pages/publications/85132015406?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Interfacial / Band Tuning"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "resistive switching",
+    "ReS2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 66,
+   "title": "Progress and Challenges for Memtransistors in Neuromorphic Circuits and Systems",
+   "authors": "Yan X.; Qian J.H.; Sangwan V.K. et al.",
+   "year": 2022,
+   "source": "Advanced Materials",
+   "cited_by": 158,
+   "doi": "10.1002/adma.202108025",
+   "link": "https://www.scopus.com/pages/publications/85124724627?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memtransistor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 67,
+   "title": "Sodium-Doped Titania Self-Rectifying Memristors for Crossbar Array Neuromorphic Architectures",
+   "authors": "Kim S.-E.; Lee J.-G.; Ling L. et al.",
+   "year": 2022,
+   "source": "Advanced Materials",
+   "cited_by": 77,
+   "doi": "10.1002/adma.202106913",
+   "link": "https://www.scopus.com/pages/publications/85121531646?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Scalability / Crossbar Array"
+   ],
+   "keywords": [
+    "crossbar array",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 68,
+   "title": "Hexagonal boron nitride (h-BN) memristor arrays for analog-based machine learning hardware",
+   "authors": "Xie J.; Afshari S.; Sanchez Esqueda I.",
+   "year": 2022,
+   "source": "npj 2D Materials and Applications",
+   "cited_by": 51,
+   "doi": "10.1038/s41699-022-00328-2",
+   "link": "https://www.scopus.com/pages/publications/85134736668?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "h-BN"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Scalability / Crossbar Array",
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 69,
+   "title": "Hafnium Oxide (HfO2) ??A Multifunctional Oxide: A Review on the Prospect and Challenges of Hafnium Oxide in Resistive Switching and Ferroelectric Memories",
+   "authors": "Banerjee W.; Kashir A.; Kamba S.",
+   "year": 2022,
+   "source": "Small",
+   "cited_by": 254,
+   "doi": "10.1002/smll.202107575",
+   "link": "https://www.scopus.com/pages/publications/85129309995?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Ferroelectric (FTJ/FeFET)"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "ferroelectric",
+    "HfO2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 70,
+   "title": "A Monochloro Copper Phthalocyanine Memristor with High-Temperature Resilience for Electronic Synapse Applications",
+   "authors": "Zhou J.; Li W.; Chen Y. et al.",
+   "year": 2021,
+   "source": "Advanced Materials",
+   "cited_by": 109,
+   "doi": "10.1002/adma.202006201",
+   "link": "https://www.scopus.com/pages/publications/85097955891?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synapse",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 71,
+   "title": "A Bioinspired Stretchable Sensory-Neuromorphic System",
+   "authors": "Kim S.H.; Baek G.W.; Yoon J. et al.",
+   "year": 2021,
+   "source": "Advanced Materials",
+   "cited_by": 136,
+   "doi": "10.1002/adma.202104690",
+   "link": "https://www.scopus.com/pages/publications/85114704784?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 72,
+   "title": "A Library of Atomically Thin 2D Materials Featuring the Conductive-Point Resistive Switching Phenomenon",
+   "authors": "Ge R.; Wu X.; Liang L. et al.",
+   "year": 2021,
+   "source": "Advanced Materials",
+   "cited_by": 147,
+   "doi": "10.1002/adma.202007792",
+   "link": "https://www.scopus.com/pages/publications/85098128380?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy",
+    "Atomristor / Monolayer"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "2D material",
+    "2D materials"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 73,
+   "title": "Anomalous resistive switching in memristors based on two-dimensional palladium diselenide using heterophase grain boundaries",
+   "authors": "Li Y.; Loh L.; Li S. et al.",
+   "year": 2021,
+   "source": "Nature Electronics",
+   "cited_by": 237,
+   "doi": "10.1038/s41928-021-00573-1",
+   "link": "https://www.scopus.com/pages/publications/85106251690?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 74,
+   "title": "Electron-beam-irradiated rhenium disulfide memristors with low variability for neuromorphic computing",
+   "authors": "Li S.; Li B.; Feng X. et al.",
+   "year": 2021,
+   "source": "npj 2D Materials and Applications",
+   "cited_by": 91,
+   "doi": "10.1038/s41699-020-00190-0",
+   "link": "https://www.scopus.com/pages/publications/85098647382?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Variability / Uniformity Control"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memristor"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 75,
+   "title": "In Situ Observation of Low-Power Nano-Synaptic Response in Graphene Oxide Using Conductive Atomic Force Microscopy",
+   "authors": "Hui F.; Liu P.; Hodge S.A. et al.",
+   "year": 2021,
+   "source": "Small",
+   "cited_by": 32,
+   "doi": "10.1002/smll.202101100",
+   "link": "https://www.scopus.com/pages/publications/85107143763?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Graphene"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency"
+   ],
+   "keywords": [
+    "synaptic"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 76,
+   "title": "Magneto-Memristive Switching in a 2D Layer Antiferromagnet",
+   "authors": "Kim H.H.; Jiang S.; Yang B. et al.",
+   "year": 2020,
+   "source": "Advanced Materials",
+   "cited_by": 31,
+   "doi": "10.1002/adma.201905433",
+   "link": "https://www.scopus.com/pages/publications/85074581895?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Atomristor / Monolayer"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 77,
+   "title": "Filament-Free Bulk Resistive Memory Enables Deterministic Analogue Switching",
+   "authors": "Li Y.; Fuller E.J.; Sugar J.D. et al.",
+   "year": 2020,
+   "source": "Advanced Materials",
+   "cited_by": 124,
+   "doi": "10.1002/adma.202003984",
+   "link": "https://www.scopus.com/pages/publications/85091286375?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy"
+   ],
+   "performance": [
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 78,
+   "title": "Configurable Resistive Response in BaTiO3 Ferroelectric Memristors via Electron Beam Radiation",
+   "authors": "Molinari A.; Witte R.; Neelisetty K.K. et al.",
+   "year": 2020,
+   "source": "Advanced Materials",
+   "cited_by": 42,
+   "doi": "10.1002/adma.201907541",
+   "link": "https://www.scopus.com/pages/publications/85079457344?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Ferroelectric (FTJ/FeFET)"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristor",
+    "ferroelectric",
+    "BaTiO3"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 79,
+   "title": "Wafer-scale integration of two-dimensional materials in high-density memristive crossbar arrays for artificial neural networks",
+   "authors": "Chen S.; Mahmoodi M.R.; Shi Y. et al.",
+   "year": 2020,
+   "source": "Nature Electronics",
+   "cited_by": 420,
+   "doi": "10.1038/s41928-020-00473-w",
+   "link": "https://www.scopus.com/pages/publications/85092775842?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Scalability / Crossbar Array"
+   ],
+   "keywords": [
+    "crossbar array",
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 80,
+   "title": "Adaptive Synaptic Memory via Lithium Ion Modulation in RRAM Devices",
+   "authors": "Lin C.-Y.; Chen J.; Chen P.-H. et al.",
+   "year": 2020,
+   "source": "Small",
+   "cited_by": 73,
+   "doi": "10.1002/smll.202003964",
+   "link": "https://www.scopus.com/pages/publications/85091688945?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Ion Migration / Diffusion"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synaptic",
+    "RRAM"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 81,
+   "title": "Nanoscale Imaging and Control of Volatile and Non-Volatile Resistive Switching in VO2",
+   "authors": "Shabalin A.G.; del Valle J.; Hua N. et al.",
+   "year": 2020,
+   "source": "Small",
+   "cited_by": 42,
+   "doi": "10.1002/smll.202005439",
+   "link": "https://www.scopus.com/pages/publications/85096656497?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Oxide (HfO2/TaOx/etc.)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching",
+    "VO2"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 82,
+   "title": "Nanoscale Correlations between Metal?-nsulator Transition and Resistive Switching Effect in Metallic Perovskite Oxides",
+   "authors": "Gonzalez-Rosillo J.C.; Catalano S.; Maggio-Aprile I. et al.",
+   "year": 2020,
+   "source": "Small",
+   "cited_by": 26,
+   "doi": "10.1002/smll.202001307",
+   "link": "https://www.scopus.com/pages/publications/85084439404?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Perovskite (Mixed Dim)"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "resistive switching"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 83,
+   "title": "Stimuli-Enabled Artificial Synapses for Neuromorphic Perception: Progress and Perspectives",
+   "authors": "Pan X.; Jin T.; Gao J. et al.",
+   "year": 2020,
+   "source": "Small",
+   "cited_by": 86,
+   "doi": "10.1002/smll.202001504",
+   "link": "https://www.scopus.com/pages/publications/85088801940?origin=resultslist",
+   "doc_type": "Review",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "synapse",
+    "artificial synapse"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 84,
+   "title": "Toward Controlling Filament Size and Location for Resistive Switches via Nanoparticle Exsolution at Oxide Interfaces",
+   "authors": "Spring J.; Sediva E.; Hood Z.D. et al.",
+   "year": 2020,
+   "source": "Small",
+   "cited_by": 42,
+   "doi": "10.1002/smll.202003224",
+   "link": "https://www.scopus.com/pages/publications/85090943632?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Filamentary / Vacancy"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [],
+   "abstract": null
+  },
+  {
+   "id": 85,
+   "title": "Topotactic Phase Transition Driving Memristive Behavior",
+   "authors": "Nallagatla V.R.; Heisig T.; Baeumer C. et al.",
+   "year": 2019,
+   "source": "Advanced Materials",
+   "cited_by": 88,
+   "doi": "10.1002/adma.201903391",
+   "link": "https://www.scopus.com/pages/publications/85071037296?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Phase Transition / PCM"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 86,
+   "title": "Quasi-Hodgkin?-uxley Neurons with Leaky Integrate-and-Fire Functions Physically Realized with Memristive Devices",
+   "authors": "Huang H.-M.; Yang R.; Tan Z.-H. et al.",
+   "year": 2019,
+   "source": "Advanced Materials",
+   "cited_by": 136,
+   "doi": "10.1002/adma.201803849",
+   "link": "https://www.scopus.com/pages/publications/85056758712?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 87,
+   "title": "Two-terminal floating-gate transistors with a low-power memristive operation mode for analogue neuromorphic computing",
+   "authors": "Danial L.; Pikhay E.; Herbelin E. et al.",
+   "year": 2019,
+   "source": "Nature Electronics",
+   "cited_by": 141,
+   "doi": "10.1038/s41928-019-0331-1",
+   "link": "https://www.scopus.com/pages/publications/85076524778?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "Other / General RRAM"
+   ],
+   "mechanisms": [
+    "Other / Unclassified"
+   ],
+   "performance": [
+    "Low Power / Efficiency",
+    "Linearity / Multi-level State"
+   ],
+   "keywords": [
+    "neuromorphic computing",
+    "memristive"
+   ],
+   "abstract": null
+  },
+  {
+   "id": 88,
+   "title": "Molybdenum Disulfide Nanosheet/Quantum Dot Dynamic Memristive Structure Driven by Photoinduced Phase Transition",
+   "authors": "Fu X.; Zhang L.; Cho H.D. et al.",
+   "year": 2019,
+   "source": "Small",
+   "cited_by": 22,
+   "doi": "10.1002/smll.201903809",
+   "link": "https://www.scopus.com/pages/publications/85073993019?origin=resultslist",
+   "doc_type": "Article",
+   "materials": [
+    "MoS2 / TMDs"
+   ],
+   "mechanisms": [
+    "Phase Transition / PCM"
+   ],
+   "performance": [
+    "General / Not Specified"
+   ],
+   "keywords": [
+    "memristive"
+   ],
+   "abstract": null
+  }
+ ],
+ "total_papers": 89
+}
+</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById('paper-data').textContent);
+
+/* ---------------- favorites storage (window.storage w/ in-memory fallback) ---------------- */
+const FAV_KEY = 'rram_favorites';
+let favorites = new Set();
+let memFavStore = null; // fallback object
+
+async function loadFavorites(){
+  try{
+    if(window.storage){
+      const res = await window.storage.get(FAV_KEY, false);
+      if(res && res.value){ favorites = new Set(JSON.parse(res.value)); }
+    }
+  }catch(e){ /* key not found or storage unavailable — start empty */ }
+  updateFavUI();
+}
+async function saveFavorites(){
+  const arr = [...favorites];
+  try{
+    if(window.storage){ await window.storage.set(FAV_KEY, JSON.stringify(arr), false); }
+  }catch(e){ /* ignore, in-memory only */ }
+}
+function toggleFav(id){
+  if(favorites.has(id)) favorites.delete(id); else favorites.add(id);
+  saveFavorites();
+  updateFavUI();
+  renderPapers();
+  renderMyPage();
+}
+function updateFavUI(){
+  document.getElementById('navFavCount').textContent = favorites.size;
+}
+
+/* ---------------- router ---------------- */
+const VIEWS = ['home','papers','trends','mypage'];
+function go(view, opts={}){
+  if(!VIEWS.includes(view)) view = 'home';
+  VIEWS.forEach(v=>{
+    document.getElementById('view-'+v).classList.toggle('active', v===view);
+  });
+  document.querySelectorAll('.navlink').forEach(a=> a.classList.toggle('active', a.dataset.go===view));
+  window.location.hash = '#/' + view;
+  if(view==='papers' && opts.query!==undefined){
+    document.getElementById('searchBox').value = opts.query;
+    renderPapers();
+  }
+  if(view==='mypage'){ renderMyPage(); }
+  window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
+}
+document.querySelectorAll('[data-go]').forEach(el=>{
+  el.addEventListener('click', (e)=>{
+    e.preventDefault();
+    go(el.dataset.go);
+  });
+});
+window.addEventListener('hashchange', ()=>{
+  const v = (window.location.hash.replace('#/','') || 'home');
+  go(v);
+});
+
+/* ---------------- home search ---------------- */
+document.getElementById('homeSearchBtn').addEventListener('click', ()=>{
+  go('papers', { query: document.getElementById('homeSearch').value });
+});
+document.getElementById('homeSearch').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){ go('papers', { query: e.target.value }); }
+});
+document.getElementById('browseAllBtn').addEventListener('click', ()=> go('papers', { query:'' }));
+
+/* ---------------- home stats ---------------- */
+(function homeStats(){
+  const total = DATA.total_papers;
+  const years = DATA.years;
+  const topMat = DATA.materials.categories
+    .map(c => ({c, n: DATA.materials.series[c].reduce((a,b)=>a+b,0)}))
+    .filter(x=>!x.c.startsWith('Other')).sort((a,b)=>b.n-a.n)[0];
+  const sourceCount = new Set(DATA.papers.map(p=>p.source)).size;
+  const el = document.getElementById('homeStats');
+  el.innerHTML = `
+    <div class="hstat"><div class="num">${total}</div><div class="lbl">수집 논문</div></div>
+    <div class="hstat"><div class="num">${years[0]}–${years[years.length-1]}</div><div class="lbl">수집 연도 범위</div></div>
+    <div class="hstat"><div class="num">${topMat.c}</div><div class="lbl">최다 소재 (${topMat.n}편)</div></div>
+    <div class="hstat"><div class="num">${sourceCount}</div><div class="lbl">수록 저널 종수</div></div>
+  `;
+})();
+
+/* ---------------- charts (Trends view) ---------------- */
+const PALETTE = ['#5FD1CE','#EAA84A','#D9827B','#7FA8E8','#B98AE8','#8FD16A','#5C6580'];
+if(typeof Chart !== 'undefined'){
+  Chart.defaults.color = '#8993AC';
+  Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+  Chart.defaults.font.size = 11;
+}
+
+function lineChart(ctx, labels, series, colors){
+  return new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets: Object.keys(series).map((k,i)=>({
+      label:k, data:series[k],
+      borderColor: colors[i%colors.length], backgroundColor: colors[i%colors.length],
+      tension:0.3,
+      borderWidth: (k.startsWith('Other') || k.startsWith('General')) ? 1.4 : 2.2,
+      borderDash: (k.startsWith('Other') || k.startsWith('General')) ? [3,3] : [],
+      pointRadius:3, pointHoverRadius:5,
+    }))},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{ position:'bottom', labels:{ boxWidth:10, boxHeight:10, padding:14, usePointStyle:true } },
+        tooltip:{ backgroundColor:'#0E1421', borderColor:'#232C42', borderWidth:1, titleColor:'#E7EAF2', bodyColor:'#8993AC' }
+      },
+      scales:{
+        x:{ grid:{ color:'#1A2138' }, ticks:{ color:'#5C6580' } },
+        y:{ beginAtZero:true, grid:{ color:'#1A2138' }, ticks:{ color:'#5C6580', precision:0 } }
+      }
+    }
+  });
+}
+let chartsBuilt = false;
+function buildCharts(){
+  if(chartsBuilt) return;
+  chartsBuilt = true;
+  if(typeof Chart === 'undefined'){
+    document.querySelectorAll('#view-trends .chart-box').forEach(box=>{
+      box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-faint);font-family:\'IBM Plex Mono\',monospace;font-size:12.5px;text-align:center;padding:0 20px;">그래프 라이브러리(Chart.js)를 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 새로고침 해주세요.</div>';
+    });
+    return;
+  }
+  try{
+  new Chart(document.getElementById('chartTrend'), {
+    type:'line',
+    data:{ labels: DATA.years, datasets:[{
+      label:'발행 건수', data: DATA.year_counts,
+      borderColor:'#5FD1CE', backgroundColor:'rgba(95,209,206,0.18)',
+      pointBackgroundColor: DATA.years.map((y,i)=> i===DATA.years.length-1 ? '#EAA84A' : '#5FD1CE'),
+      pointRadius:4, pointHoverRadius:6, borderWidth:2.4, tension:0.3, fill:true
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false }, tooltip:{ backgroundColor:'#0E1421', borderColor:'#232C42', borderWidth:1 } },
+      scales:{ x:{ grid:{ color:'#1A2138' }, ticks:{ color:'#5C6580' } },
+               y:{ beginAtZero:true, grid:{ color:'#1A2138' }, ticks:{ color:'#5C6580', precision:0 } } }
+    }
+  });
+  lineChart(document.getElementById('chartMaterials'), DATA.years, DATA.materials.series, PALETTE);
+  lineChart(document.getElementById('chartMechanism'), DATA.years, DATA.mechanisms.series, PALETTE);
+  lineChart(document.getElementById('chartPerformance'), DATA.years, DATA.performance.series, PALETTE);
+  }catch(err){
+    console.error('Chart build failed:', err);
+  }
+}
+const _origGo = go;
+go = function(view, opts){ _origGo(view, opts); if(view==='trends') buildCharts(); };
+
+/* ---------------- papers explorer ---------------- */
+const activeSources = new Set();
+const activeMats = new Set();
+const activeMechs = new Set();
+
+const ALL_SOURCES = [...new Set(DATA.papers.map(p=>p.source))].sort();
+const MAT_FILTERS = DATA.materials.categories.filter(c=>!c.startsWith('Other'));
+const MECH_FILTERS = DATA.mechanisms.categories.filter(c=>!c.startsWith('Other'));
+
+function buildCheckGroup(container, items, activeSet, countFn, onchange, opts={}){
+  container.innerHTML = '';
+  const checkboxes = [];
+  items.forEach(item=>{
+    const label = document.createElement('label');
+    label.className = 'side-check';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.dataset.item = item;
+    cb.addEventListener('change', ()=>{
+      if(cb.checked) activeSet.add(item); else activeSet.delete(item);
+      onchange();
+    });
+    const span = document.createElement('span'); span.className='lbl-text'; span.textContent = item;
+    const n = document.createElement('span'); n.className='n'; n.textContent = countFn(item);
+    label.appendChild(cb); label.appendChild(span); label.appendChild(n);
+    if(opts.isolate){
+      const onlyBtn = document.createElement('button');
+      onlyBtn.type = 'button'; onlyBtn.className = 'only-btn'; onlyBtn.textContent = '이것만';
+      onlyBtn.addEventListener('click', (e)=>{
+        e.preventDefault();
+        activeSet.clear(); activeSet.add(item);
+        checkboxes.forEach(box=> box.checked = (box.dataset.item===item));
+        onchange();
+      });
+      label.appendChild(onlyBtn);
+    }
+    checkboxes.push(cb);
+    container.appendChild(label);
+  });
+}
+
+/* Isolate to a single source, jump to Papers view, scroll to results */
+function isolateSource(sourceName){
+  activeSources.clear(); activeSources.add(sourceName);
+  activeMats.clear(); activeMechs.clear();
+  document.querySelectorAll('#sourceFilterGroup input[type=checkbox]').forEach(cb=>{
+    cb.checked = (cb.dataset.item === sourceName);
+  });
+  document.querySelectorAll('#matFilterGroup input[type=checkbox], #mechFilterGroup input[type=checkbox]').forEach(cb=> cb.checked=false);
+  document.getElementById('searchBox').value = '';
+  visibleCount = 12;
+  go('papers');
+  renderPapers();
+}
+function countBySource(s){ return DATA.papers.filter(p=>p.source===s).length; }
+function countByMat(m){ return DATA.papers.filter(p=>p.materials.includes(m)).length; }
+function countByMech(m){ return DATA.papers.filter(p=>p.mechanisms.includes(m)).length; }
+
+buildCheckGroup(document.getElementById('sourceFilterGroup'), ALL_SOURCES, activeSources, countBySource, renderPapers, {isolate:true});
+buildCheckGroup(document.getElementById('matFilterGroup'), MAT_FILTERS, activeMats, countByMat, renderPapers);
+buildCheckGroup(document.getElementById('mechFilterGroup'), MECH_FILTERS, activeMechs, countByMech, renderPapers);
+
+document.getElementById('resetFilters').addEventListener('click', ()=>{
+  activeSources.clear(); activeMats.clear(); activeMechs.clear();
+  document.querySelectorAll('.sidebar input[type=checkbox]').forEach(cb=> cb.checked=false);
+  document.getElementById('searchBox').value = '';
+  renderPapers();
+});
+
+let visibleCount = 12;
+function filteredPapers(){
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  let list = DATA.papers.filter(p=>{
+    if(activeSources.size && !activeSources.has(p.source)) return false;
+    if(activeMats.size && !p.materials.some(m=>activeMats.has(m))) return false;
+    if(activeMechs.size && !p.mechanisms.some(m=>activeMechs.has(m))) return false;
+    if(q){
+      const hay = (p.title+' '+p.authors+' '+p.source).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const sort = document.getElementById('sortSelect').value;
+  if(sort==='newest') list.sort((a,b)=> b.year-a.year || b.cited_by-a.cited_by);
+  else if(sort==='oldest') list.sort((a,b)=> a.year-b.year || b.cited_by-a.cited_by);
+  else if(sort==='cited') list.sort((a,b)=> b.cited_by-a.cited_by || b.year-a.year);
+  return list;
+}
+
+function cardHTML(p){
+  const matTags = p.materials.filter(m=>!m.startsWith('Other')).map(m=>`<span class="tag mat">${m}</span>`).join('');
+  const mechTags = p.mechanisms.filter(m=>!m.startsWith('Other')).map(m=>`<span class="tag mech">${m}</span>`).join('');
+  const kwTags = p.keywords.map(k=>`<span class="tag kw">#${k}</span>`).join('');
+  const isFav = favorites.has(p.id);
+  return `
+  <article class="paper-card">
+    <div class="pcard-top">
+      <div class="pyear">${p.year} · ${p.doc_type}</div>
+      <button class="fav-btn ${isFav?'active':''}" data-fav="${p.id}" title="관심 논문으로 저장">${isFav?'★':'☆'}</button>
+    </div>
+    <div class="ptitle">${p.title}</div>
+    <div class="pmeta"><span class="psource" data-source="${p.source}" title="이 저널의 논문만 보기">${p.source}</span><br>${p.authors}</div>
+    <div class="pabs">Abstract: 아직 입력되지 않았습니다.</div>
+    <div class="chips">${matTags}${mechTags}${kwTags}</div>
+    <div class="pfoot">
+      <a href="${p.link}" target="_blank" rel="noopener">DOI ↗</a>
+      <span class="cited">인용 ${p.cited_by}</span>
+    </div>
+  </article>`;
+}
+
+function attachFavHandlers(root){
+  root.querySelectorAll('[data-fav]').forEach(btn=>{
+    btn.addEventListener('click', ()=> toggleFav(parseInt(btn.dataset.fav,10)));
+  });
+  root.querySelectorAll('[data-source]').forEach(el=>{
+    el.addEventListener('click', ()=> isolateSource(el.dataset.source));
+  });
+}
+
+function renderPapers(){
+  const list = filteredPapers();
+  const grid = document.getElementById('paperGrid');
+  const resultCount = document.getElementById('resultCount');
+  const loadMoreBtn = document.getElementById('loadMoreBtn');
+  resultCount.textContent = `${list.length}편 표시 중 (전체 ${DATA.total_papers}편)`;
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">조건에 맞는 논문이 없습니다. 필터를 조정해보세요.</div>`;
+    loadMoreBtn.hidden = true;
+    return;
+  }
+  grid.innerHTML = list.slice(0, visibleCount).map(cardHTML).join('');
+  attachFavHandlers(grid);
+  loadMoreBtn.hidden = list.length <= visibleCount;
+}
+document.getElementById('searchBox').addEventListener('input', ()=>{ visibleCount=12; renderPapers(); });
+document.getElementById('sortSelect').addEventListener('change', renderPapers);
+document.getElementById('loadMoreBtn').addEventListener('click', ()=>{ visibleCount += 12; renderPapers(); });
+
+/* ---------------- my page ---------------- */
+function renderMyPage(){
+  const grid = document.getElementById('mypageGrid');
+  const empty = document.getElementById('mypageEmpty');
+  const statsEl = document.getElementById('mypageStats');
+  const favPapers = DATA.papers.filter(p=> favorites.has(p.id)).sort((a,b)=> b.year-a.year);
+  if(favPapers.length===0){
+    grid.innerHTML=''; empty.hidden=false; statsEl.innerHTML=''; return;
+  }
+  empty.hidden = true;
+  const matCounts = {};
+  favPapers.forEach(p=> p.materials.forEach(m=>{ if(!m.startsWith('Other')) matCounts[m]=(matCounts[m]||0)+1; }));
+  const topMats = Object.entries(matCounts).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  statsEl.innerHTML = `<div class="mp-chip">저장한 논문 <b>${favPapers.length}</b>편</div>` +
+    topMats.map(([m,n])=>`<div class="mp-chip">${m} <b>${n}</b>편</div>`).join('');
+  grid.innerHTML = favPapers.map(cardHTML).join('');
+  attachFavHandlers(grid);
+}
+
+/* ---------------- init ---------------- */
+(async function init(){
+  await loadFavorites();
+  renderPapers();
+  const startView = (window.location.hash.replace('#/','') || 'home');
+  go(startView);
+})();
+</script>
+</body>
+</html>
